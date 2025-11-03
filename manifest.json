@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Browser Focus Timer",
+  "version": "1.0",
+  "description": "Limits total daily browser usage to stay focused.",
+  "permissions": ["tabs", "storage", "alarms", "webNavigation"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Browser Focus Timer"
+  },
+  "icons": {
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
+

@@ -1,0 +1,68 @@
+/* === General layout === */
+body {
+  font-family: "Segoe UI", Roboto, sans-serif;
+  background-color: #0d0d0d;
+  color: #f2f2f2;
+  text-align: center;
+  margin: 0;
+  padding: 14px;
+  width: 220px;
+  box-sizing: border-box;
+}
+
+/* === Header === */
+h2 {
+  margin: 6px 0 12px;
+  font-size: 1.2em;
+  font-weight: 600;
+  color: #ff0055; /* Opera GX accent tone */
+}
+
+/* === Time display === */
+#time {
+  font-size: 1.6em;
+  margin: 8px 0 12px;
+  color: #ffffff;
+}
+
+/* === Progress bar === */
+#bar {
+  height: 8px;
+  background: #222;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 10px;
+  box-shadow: 0 0 6px rgba(255, 0, 85, 0.2) inset;
+}
+
+#fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff0055, #ff3377);
+  width: 0%;
+  transition: width 0.4s ease;
+}
+
+/* === Footer text === */
+p {
+  font-size: 0.8em;
+  color: #aaa;
+  margin-top: 8px;
+}
+
+/* === Button (if you add controls later) === */
+button {
+  margin-top: 10px;
+  padding: 6px 12px;
+  background: #ff0055;
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+button:hover {
+  background: #ff1a66;
+}
+
