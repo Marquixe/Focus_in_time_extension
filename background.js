@@ -1,63 +1,63 @@
-const DAILY_LIMIT = 2 * 60 * 60; // 2 hours total
-const whitelist = ["stackoverflow.com", "wikipedia.org", "docs.google.com"];
+const siteRules = {
+  "tiktok.com": { mode: "block" },
+  "instagram.com": { mode: "block" },
+  "youtube.com": { mode: "limit", dailyMinutes: 90, allowExtension: true }
+};
 
-let totalUsage = 0;
-let active = false;
-let startTime = null;
+let usedExtensionToday = false;
+let usageData = { youtube: { usedMs: 0, start: null, lastReset: null } };
 
-// Load saved usage
-chrome.storage.local.get("totalUsage", (data) => {
-  totalUsage = data.totalUsage || 0;
-});
-
-// Track browser activity
-function startTracking() {
-  if (!active) {
-    startTime = Date.now();
-    active = true;
+function resetIfNeeded() {
+  const today = new Date().toDateString();
+  if (usageData.youtube.lastReset !== today) {
+    usageData.youtube = { usedMs: 0, start: null, lastReset: today };
+    usedExtensionToday = false;
   }
 }
 
-function stopTracking() {
-  if (active && startTime) {
-    const elapsed = Math.floor((Date.now() - startTime) / 1000);
-    totalUsage += elapsed;
-    chrome.storage.local.set({ totalUsage });
-    active = false;
+function getDomain(url) {
+  try { return new URL(url).hostname.replace("www.", ""); }
+  catch { return ""; }
+}
+
+function handleTabUpdate(tabId, changeInfo, tab) {
+  if (!tab.url) return;
+  resetIfNeeded();
+  const domain = getDomain(tab.url);
+  if (domain.includes("tiktok.com") || domain.includes("instagram.com")) {
+    chrome.tabs.update(tabId, { url: chrome.runtime.getURL("pages/blocked.html") });
+    return;
+  }
+  const rule = Object.entries(siteRules).find(([d]) => domain.endsWith(d))?.[1];
+  if (!rule) return;
+  if (rule.mode === "limit") {
+    if (!usageData.youtube.start) usageData.youtube.start = Date.now();
+    const elapsed = usageData.youtube.usedMs + (Date.now() - usageData.youtube.start);
+    const allowedMs = rule.dailyMinutes * 60000;
+    if (elapsed > allowedMs) {
+      chrome.tabs.update(tabId, { url: chrome.runtime.getURL("pages/limitReached.html") });
+    }
   }
 }
 
-// Listen to window focus changes
-chrome.windows.onFocusChanged.addListener((windowId) => {
-  if (windowId === chrome.windows.WINDOW_ID_NONE) stopTracking();
-  else startTracking();
-});
-
-// Check time every few seconds
-setInterval(() => {
-  if (!active) return;
-  const elapsed = Math.floor((Date.now() - startTime) / 1000);
-  const total = totalUsage + elapsed;
-  if (total >= DAILY_LIMIT) {
-    // Time up: block all sites (except whitelist)
-    chrome.tabs.query({}, (tabs) => {
-      for (const tab of tabs) {
-        const domain = new URL(tab.url).hostname;
-        if (!whitelist.some(w => domain.includes(w))) {
-          chrome.tabs.update(tab.id, { url: chrome.runtime.getURL("blocked.html") });
-        }
-      }
-    });
-    stopTracking();
-  }
-}, 5000);
-
-// Reset daily usage every 24h
-chrome.alarms.create("resetUsage", { periodInMinutes: 24 * 60 });
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === "resetUsage") {
-    totalUsage = 0;
-    chrome.storage.local.set({ totalUsage });
+chrome.tabs.onUpdated.addListener(handleTabUpdate);
+chrome.tabs.onActivated.addListener(() => {
+  if (usageData.youtube.start) {
+    usageData.youtube.usedMs += Date.now() - usageData.youtube.start;
+    usageData.youtube.start = Date.now();
   }
 });
 
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg.type === "EXTEND_TIME") {
+    const domain = msg.domain;
+    const rule = siteRules[domain];
+    if (rule?.allowExtension && !usedExtensionToday) {
+      usedExtensionToday = true;
+      rule.dailyMinutes += 10;
+      chrome.runtime.sendMessage({ type: "TIME_EXTENDED" });
+    } else {
+      chrome.runtime.sendMessage({ type: "EXTEND_DENIED" });
+    }
+  }
+});
